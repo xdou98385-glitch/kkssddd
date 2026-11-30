@@ -44,7 +44,8 @@ export const mixinKey = (imgKey: string, subKey: string) => {
 };
 export function wbiSign(params: Record<string, string | number>, key: string, wts = Math.floor(Date.now() / 1000)): string {
   const all: Record<string, string> = {};
-  for (const [k, v] of Object.entries({ ...params, wts })) all[k] = String(v).replace(/[!'()*]/g, "");
+  // web_location 是网页端都会带的参数（bilibili-api-python 也默认带 1550101），不带有的接口会被风控
+  for (const [k, v] of Object.entries({ web_location: 1550101, ...params, wts })) all[k] = String(v).replace(/[!'()*]/g, "");
   const q = Object.keys(all).sort().map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(all[k])}`).join("&");
   const w_rid = createHash("md5").update(q + key).digest("hex");
   return `${q}&w_rid=${w_rid}`;
