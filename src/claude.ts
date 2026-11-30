@@ -1,6 +1,20 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { createHash } from "node:crypto";
 import { findTool, getTools } from "./tools.ts";
 import { noteWebSearches, webSearchTools } from "./websearch.ts";
+
+// 排查缓存为什么没命中：每次调用记下「工具 / 系统提示词 / 历史开头」的指纹，和上一次比，变了就打一行日志（不含任何内容，只有哈希和长度）
+const fp = (x: unknown) => createHash("md5").update(typeof x === "string" ? x : JSON.stringify(x ?? null)).digest("hex").slice(0, 6);
+let lastFp: Record<string, string> = {};
+function noteFingerprint(tag: string, model: string, tools: unknown, system: unknown, msgs: any[]): void {
+  const cur = { tools: fp(tools), system: fp(system), first: fp(msgs[0]), n: String(msgs.length), sysLen: String(typeof system === "string" ? system.length : 0) };
+  const prev = lastFp[tag + model];
+  lastFp[tag + model] = JSON.stringify(cur);
+  if (!prev) return;
+  const p = JSON.parse(prev) as typeof cur;
+  const changed = (["tools", "system", "first"] as const).filter((k) => p[k] !== cur[k]);
+  if (changed.length) console.log(`cache-prefix: ${tag} 变了 [${changed.join(",")}] 系统提示词长度 ${p.sysLen}→${cur.sysLen} 消息数 ${p.n}→${cur.n}`);
+}
 
 // key 从环境变量 ANTHROPIC_API_KEY 读取，不要写进代码
 const client = new Anthropic();
@@ -56,6 +70,7 @@ export async function streamChat(opts: {
   for (let turn = 0; turn < MAX_TOOL_TURNS; turn++) {
     const toolList = opts.toolAllow ? getTools().filter((t) => opts.toolAllow!.includes(t.def.name)) : opts.webOnly ? [] : getTools();
     const serverTools = webSearchTools(); // 联网搜索（Anthropic 那边执行），没开或今天用完了就是空的
+    noteFingerprint(opts.tag ?? "chat", model.id, [...toolList.map((t) => t.def), ...serverTools], opts.system, messages as any[]);
     const stream = client.beta.messages.stream(
       {
         model: model.id,
