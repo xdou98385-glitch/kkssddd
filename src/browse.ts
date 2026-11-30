@@ -5,7 +5,7 @@
 // 搜索由 Anthropic 那边执行，来源链接取自真实返回，不是它自己写的。它不是一直在线上网，是被定时叫醒去查一下：别让它说成别的。默认关。
 import * as db from "./db.ts";
 import { DEFAULT_MODEL, MODELS, findModel, streamChat } from "./claude.ts";
-import { buildHistory, buildSystem, stripToolMarks } from "./context.ts";
+import { buildHistory, BG_RECENT, buildSystem, stripToolMarks } from "./context.ts";
 import { localDayStart } from "./expense.ts";
 import { studyActiveNow } from "./lock.ts";
 import { usedToday, webSearchLimit, webSearchSwitch, webSearchTools } from "./websearch.ts";
@@ -82,7 +82,7 @@ async function run(id: number): Promise<void> {
     const r = await streamChat({
       model: findModel(fresh.model) ?? MODELS[0],
       system: await buildSystem(fresh),
-      messages: [...buildHistory(fresh), { role: "user", content: instruction(past, social) }],
+      messages: [...buildHistory(fresh, { recent: BG_RECENT }), { role: "user", content: instruction(past, social) }],
       signal: AbortSignal.timeout(180_000),
       onText: () => {},
       onTool: () => {},

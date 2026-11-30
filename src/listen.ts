@@ -3,7 +3,7 @@
 // 一首歌至少听了半分钟才考虑说话，而且 Claude 自己可以选择 [skip]。
 import * as db from "./db.ts";
 import { DEFAULT_MODEL, MODELS, findModel, streamChat } from "./claude.ts";
-import { buildHistory, buildSystem, stripToolMarks } from "./context.ts";
+import { buildHistory, BG_RECENT, buildSystem, stripToolMarks } from "./context.ts";
 import { getProactive, inQuietHours } from "./proactive.ts";
 import { musicEnabled, recentTracks } from "./music.ts";
 
@@ -75,11 +75,12 @@ async function tick(): Promise<void> {
     const result = await streamChat({
       model,
       system: await buildSystem(fresh),
-      messages: [...buildHistory(fresh), { role: "user", content: instruction(cur.label, tracks.slice(1, 5).map((t) => t.label)) }],
+      messages: [...buildHistory(fresh, { recent: BG_RECENT }), { role: "user", content: instruction(cur.label, tracks.slice(1, 5).map((t) => t.label)) }],
       signal: AbortSignal.timeout(90_000),
       onText: () => {},
       onTool: () => {},
       effort: "low", // 只是随口一句
+      webOnly: true, // 随口一句用不上工具，不带 40 个工具定义（省约 5K token/次）
       tag: "listen",
     });
     const text = result.finalText.trim();

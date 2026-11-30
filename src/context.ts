@@ -122,13 +122,19 @@ function toParam(m: db.Message, withImages: boolean, tz: string): Anthropic.Beta
   return { role: m.role, content: blocks.length ? blocks : "[图片]" };
 }
 
-export function buildHistory(conv: db.Conversation): Anthropic.Beta.BetaMessageParam[] {
-  const win = db.windowMessages(conv.id, conv.summarized_upto);
+/** recent：只带最近这么多条（后台自己醒来的调用用，比如主动消息、陪听、提醒——它们和聊天隔得远，缓存早过期了，带整段历史等于每次付全价）。更早的内容仍在系统提示词的摘要里。 */
+export function buildHistory(conv: db.Conversation, opts: { recent?: number } = {}): Anthropic.Beta.BetaMessageParam[] {
+  let win = db.windowMessages(conv.id, conv.summarized_upto);
+  if (opts.recent && win.length > opts.recent) win = win.slice(-opts.recent);
   const firstUser = win.findIndex((m) => m.role === "user");
   const usable = firstUser < 0 ? [] : win.slice(firstUser); // API 要求第一条是 user
   const tz = userTz();
-  return usable.map((m, i) => toParam(m, i >= usable.length - IMAGE_RECENT, tz));
+  const imgN = opts.recent ? Math.min(IMAGE_RECENT, 3) : IMAGE_RECENT;
+  return usable.map((m, i) => toParam(m, i >= usable.length - imgN, tz));
 }
+
+/** 后台自动调用带多少条原文：够接上刚才的话题，又不烧钱 */
+export const BG_RECENT = 12;
 
 const running = new Set<string>();
 

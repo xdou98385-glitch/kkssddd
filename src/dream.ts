@@ -3,7 +3,7 @@
 // 一晚一次调用、不用工具，默认关。
 import * as db from "./db.ts";
 import { DEFAULT_MODEL, MODELS, findModel, streamChat } from "./claude.ts";
-import { buildHistory, buildSystem, stripToolMarks } from "./context.ts";
+import { buildHistory, BG_RECENT, buildSystem, stripToolMarks } from "./context.ts";
 import { userTz } from "./device.ts";
 import { localClock, localDayStart } from "./expense.ts";
 import { listMemories, memosEnabled } from "./memos.ts";
@@ -107,7 +107,7 @@ async function dream(id: number): Promise<void> {
     const r = await streamChat({
       model: findModel(fresh.model) ?? MODELS[0],
       system: await buildSystem(fresh),
-      messages: [...buildHistory(fresh), { role: "user", content: instruction(seeds) }],
+      messages: [...buildHistory(fresh, { recent: BG_RECENT }), { role: "user", content: instruction(seeds) }],
       signal: AbortSignal.timeout(180_000),
       onText: () => {},
       onTool: () => {},

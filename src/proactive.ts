@@ -1,7 +1,7 @@
 // 主动消息：定时「心跳」让 Claude 决定要不要主动找小月；要的话写进对话并推送到手机。
 import * as db from "./db.ts";
 import { DEFAULT_MODEL, MODELS, findModel, streamChat } from "./claude.ts";
-import { buildHistory, buildSystem, stripToolMarks } from "./context.ts";
+import { buildHistory, BG_RECENT, buildSystem, stripToolMarks } from "./context.ts";
 import { activitySummary, deviceEnabled } from "./device.ts";
 import { sendPush } from "./push.ts";
 
@@ -147,7 +147,7 @@ export async function heartbeat(opts: { force?: boolean } = {}): Promise<Heartbe
     const result = await streamChat({
       model,
       system: await buildSystem(fresh),
-      messages: [...buildHistory(fresh), { role: "user", content: instruction(s, now, last?.created_at ?? null, Boolean(opts.force), tail.count) }],
+      messages: [...buildHistory(fresh, { recent: BG_RECENT }), { role: "user", content: instruction(s, now, last?.created_at ?? null, Boolean(opts.force), tail.count) }],
       signal: AbortSignal.timeout(120_000),
       onText: () => {},
       onTool: () => {},

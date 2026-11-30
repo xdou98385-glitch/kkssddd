@@ -2,7 +2,7 @@
 // 到点时让 Claude 现写那句话，发之前它可以先用工具（天气、日程、邮箱……）再说。
 import * as db from "./db.ts";
 import { DEFAULT_MODEL, MODELS, findModel, streamChat } from "./claude.ts";
-import { buildHistory, buildSystem, stripToolMarks } from "./context.ts";
+import { buildHistory, BG_RECENT, buildSystem, stripToolMarks } from "./context.ts";
 import { userTz } from "./device.ts";
 import { getProactive, inQuietHours } from "./proactive.ts";
 import { sendPush } from "./push.ts";
@@ -61,7 +61,7 @@ async function fire(it: db.Scheduled): Promise<void> {
     const r = await streamChat({
       model,
       system: await buildSystem(fresh),
-      messages: [...buildHistory(fresh), { role: "user", content: instruction(it, tz, now) }],
+      messages: [...buildHistory(fresh, { recent: BG_RECENT }), { role: "user", content: instruction(it, tz, now) }],
       signal: AbortSignal.timeout(120_000),
       onText: () => {},
       onTool: () => {},
@@ -89,7 +89,7 @@ async function say(instruction: string, fallback: string): Promise<void> {
   let tools: string[] = [];
   try {
     const fresh = db.getConversation(conv.id)!;
-    const r = await streamChat({ model: findModel(fresh.model) ?? MODELS[0], system: await buildSystem(fresh), messages: [...buildHistory(fresh), { role: "user", content: instruction }], signal: AbortSignal.timeout(120_000), onText: () => {}, onTool: () => {}, effort: "low", tag: "daily" });
+    const r = await streamChat({ model: findModel(fresh.model) ?? MODELS[0], system: await buildSystem(fresh), messages: [...buildHistory(fresh, { recent: BG_RECENT }), { role: "user", content: instruction }], signal: AbortSignal.timeout(120_000), onText: () => {}, onTool: () => {}, effort: "low", tag: "daily" });
     text = r.stopReason === "refusal" ? "" : r.finalText.trim();
     tools = r.toolsUsed;
   } catch (err) { console.error("daily:", err instanceof Error ? err.message : err); }
