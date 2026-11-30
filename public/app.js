@@ -795,6 +795,7 @@ const CONN_CATS = [
   ["声音", ["voice"]],
   ["联网与购物", ["search", "taobao"]],
   ["社交账号（有风险，建议用小号）", ["xhs", "douyin", "x"]],
+  ["公开内容（不用登录）", ["bilibili"]],
 ];
 const openConn = new Set(); // 重新渲染后保持展开的那几项
 function connItem(g) {

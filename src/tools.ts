@@ -12,6 +12,7 @@ import { describeShares } from "./share.ts";
 import { weatherEnabled, weatherText, locationText } from "./weather.ts";
 import { calendarEnabled, calendarUpcoming } from "./calendar.ts";
 import { mailEnabled, mailList, mailRead } from "./mail.ts";
+import { biliEnabled, biliPopular, biliSearch, biliVideo } from "./bilibili.ts";
 import { xBookmarks, xEnabled, xFeed, xSearch, xTweet, xUser } from "./twitter.ts";
 import { calc } from "./shop.ts";
 import { setBudget, wishAdd, wishList, wishUpdate } from "./wishlist.ts";
@@ -641,6 +642,24 @@ const xTools: Tool[] = [
   },
 ];
 
+const biliTools: Tool[] = [
+  {
+    def: { name: "bili_search", description: "在 B站搜视频（公开数据，不用登录）。", input_schema: { type: "object", properties: { query: { type: "string" } }, required: ["query"], additionalProperties: false } },
+    run: (input) => biliSearch(String(input.query ?? "")),
+    label: (input) => `搜了 B站：${input.query}`,
+  },
+  {
+    def: { name: "bili_popular", description: "看 B站现在的热门视频榜。", input_schema: { type: "object", properties: {}, additionalProperties: false } },
+    run: () => biliPopular(),
+    label: () => "看了 B站热门",
+  },
+  {
+    def: { name: "bili_video", description: "读一个 B站视频的信息、简介和热门评论。ref 是 BV 号或 B站视频链接（含 b23.tv 短链）。", input_schema: { type: "object", properties: { ref: { type: "string" } }, required: ["ref"], additionalProperties: false } },
+    run: (input) => biliVideo(String(input.ref ?? "")),
+    label: () => "点开了一个 B站视频",
+  },
+];
+
 const mailTools: Tool[] = [
   {
     def: {
@@ -698,6 +717,7 @@ export const getTools = (): Tool[] => capStrict([
   ...(calendarEnabled ? calendarTools : []),
   ...(mailEnabled ? mailTools : []),
   ...(xEnabled ? xTools : []),
+  ...(biliEnabled ? biliTools : []),
   ...(douyinEnabled ? douyinTools : []),
   ...(douyinEnabled && douyinActionsOn() ? douyinWriteTools : []),
 ]);

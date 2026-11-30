@@ -33,6 +33,7 @@ import { weatherStatus } from "./weather.ts";
 import { calendarStatus } from "./calendar.ts";
 import { mailEnabled, mailStatus } from "./mail.ts";
 import { xStatus } from "./twitter.ts";
+import { biliStatus } from "./bilibili.ts";
 import { startTaobao, taobaoStatus } from "./taobao.ts";
 import { gate } from "./lock.ts";
 import { walletAdd } from "./expense.ts";
@@ -472,6 +473,7 @@ app.post("/api/connections/:group/test", async (c) => {
   if (id === "calendar") return c.json(await calendarStatus());
   if (id === "mail") return c.json(await mailStatus());
   if (id === "x") return c.json(await xStatus());
+  if (id === "bilibili") return c.json(await biliStatus());
   if (id === "taobao") return c.json(await taobaoStatus());
   if (id === "search") return c.json(webSearchSwitch() ? { enabled: true, ok: true, detail: `已开启。今天已搜 ${searchesToday()}/${webSearchLimit()} 次。要真正搜到，还得在 Anthropic Console 里允许 Web search。` } : { enabled: false });
   if (id === "douyin") return c.json(c.req.query("deep") === "1" ? await douyinProbe() : await douyinStatus());

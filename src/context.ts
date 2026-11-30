@@ -4,7 +4,7 @@ import { summarize } from "./claude.ts";
 import { readImage } from "./uploads.ts";
 import { recentDreamBlock } from "./dream.ts";
 import { recentBrowseBlock } from "./browse.ts";
-import { BROWSE_GUIDE, DEFAULT_SYSTEM, DEVICE_GUIDE, DREAM_GUIDE, GAME_GUIDE, HONESTY_GUIDE, MEMORY_GUIDE, SHARE_GUIDE, WEREAD_GUIDE, XHS_GUIDE, DOUYIN_GUIDE, MUSIC_GUIDE, WEATHER_GUIDE, CALENDAR_GUIDE, MAIL_GUIDE, X_GUIDE, SCHEDULE_GUIDE, WEBSEARCH_GUIDE, SHOP_GUIDE, TAOBAO_GUIDE, LOCK_GUIDE, EXPENSE_GUIDE } from "./persona.ts";
+import { BROWSE_GUIDE, DEFAULT_SYSTEM, DEVICE_GUIDE, DREAM_GUIDE, GAME_GUIDE, HONESTY_GUIDE, MEMORY_GUIDE, SHARE_GUIDE, WEREAD_GUIDE, XHS_GUIDE, DOUYIN_GUIDE, MUSIC_GUIDE, WEATHER_GUIDE, CALENDAR_GUIDE, MAIL_GUIDE, X_GUIDE, BILI_GUIDE, SCHEDULE_GUIDE, WEBSEARCH_GUIDE, SHOP_GUIDE, TAOBAO_GUIDE, LOCK_GUIDE, EXPENSE_GUIDE } from "./persona.ts";
 import { coreMemoryBlock } from "./tools.ts";
 import { memosEnabled } from "./memos.ts";
 import { wereadEnabled } from "./weread.ts";
@@ -16,6 +16,7 @@ import { weatherEnabled } from "./weather.ts";
 import { calendarEnabled } from "./calendar.ts";
 import { mailEnabled } from "./mail.ts";
 import { xEnabled } from "./twitter.ts";
+import { biliEnabled } from "./bilibili.ts";
 import { webSearchSwitch } from "./websearch.ts";
 import { taobaoEnabled } from "./taobao.ts";
 import { describeShares } from "./share.ts";
@@ -51,6 +52,7 @@ export async function buildSystem(conv: db.Conversation): Promise<string> {
     calendarEnabled ? CALENDAR_GUIDE : "",
     mailEnabled ? MAIL_GUIDE : "",
     xEnabled ? X_GUIDE : "",
+    biliEnabled ? BILI_GUIDE : "",
     await coreMemoryBlock(),
     recentDreamBlock(),
     recentBrowseBlock(),

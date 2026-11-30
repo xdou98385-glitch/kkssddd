@@ -11,7 +11,7 @@ export interface Field {
   generate?: boolean; // 可以一键生成随机口令
 }
 export interface Group {
-  id: "memos" | "weread" | "device" | "voice" | "xhs" | "douyin" | "music" | "weather" | "calendar" | "mail" | "x" | "search" | "taobao";
+  id: "memos" | "weread" | "device" | "voice" | "xhs" | "douyin" | "music" | "weather" | "calendar" | "mail" | "x" | "search" | "taobao" | "bilibili";
   title: string;
   hint: string;
   fields: Field[];
@@ -69,6 +69,12 @@ export const GROUPS: Group[] = [
       { name: "TWITTER_CT0", label: "ct0", secret: true },
       { name: "X_URL", label: "小服务地址", secret: false, placeholder: "http://127.0.0.1:18080（不用改）" },
     ],
+  },
+  {
+    id: "bilibili",
+    title: "B站（只读，不用登录）",
+    hint: "默认开着，不需要你的账号或 cookie：只用 B站的公开数据，能搜视频、看热门、读一个视频的信息和热门评论（也认你分享出来的 b23.tv 短链）。看不到画面、弹幕和字幕。填 off 可以关掉。B站有时会拒绝海外机房的 IP，那样工具会报错，设置里点「检查」能看通不通。",
+    fields: [{ name: "BILIBILI", label: "开关", secret: false, placeholder: "留空=开启，填 off 关闭" }],
   },
   {
     id: "taobao",
