@@ -6,6 +6,9 @@ import { noteWebSearches, webSearchTools } from "./websearch.ts";
 // 排查缓存为什么没命中：每次调用记下「工具 / 系统提示词 / 历史开头」的指纹，和上一次比，变了就打一行日志（不含任何内容，只有哈希和长度）
 const fp = (x: unknown) => createHash("md5").update(typeof x === "string" ? x : JSON.stringify(x ?? null)).digest("hex").slice(0, 6);
 let lastFp: Record<string, string> = {};
+// 聊天用 1 小时缓存：缓存只有 5 分钟的话，她隔几分钟再回就要把 3 万 token 重写一遍（贵）。1 小时的写入贵一倍，但一小时内再聊都是读缓存（便宜 10 倍）。
+// 万一 API 不认 ttl（报 400），记下来改回默认 5 分钟，不让聊天坏掉。
+let ttl1hBroken = false;
 function noteFingerprint(tag: string, model: string, tools: unknown, system: unknown, msgs: any[]): void {
   const cur = { tools: fp(tools), system: fp(system), first: fp(msgs[0]), n: String(msgs.length), sysLen: String(typeof system === "string" ? system.length : 0) };
   const prev = lastFp[tag + model];
@@ -76,7 +79,7 @@ export async function streamChat(opts: {
         model: model.id,
         max_tokens: 64000,
         // 自动缓存最后一个可缓存块：长对话每轮只需为新增内容付全价
-        cache_control: { type: "ephemeral" },
+        cache_control: (opts.tag ?? "chat") === "chat" && !ttl1hBroken ? ({ type: "ephemeral", ttl: "1h" } as any) : { type: "ephemeral" },
         ...(opts.system ? { system: opts.system } : {}),
         ...(model.effort ? { output_config: { effort: opts.effort ?? model.effort } } : {}),
         ...(toolList.length || serverTools.length ? { tools: [...toolList.map((t) => t.def), ...serverTools] } : {}),
@@ -109,6 +112,12 @@ export async function streamChat(opts: {
     } catch (err) {
       // 用户中途停止：保留已生成的部分
       if (opts.signal.aborted) { logUsage(); return { text, finalText, stopReason: "aborted", toolsUsed, searches: searchLog }; }
+      if (!ttl1hBroken && (opts.tag ?? "chat") === "chat" && /ttl|cache_control/i.test(String((err as Error)?.message))) {
+        ttl1hBroken = true;
+        console.log("cache: API 不接受 1 小时缓存，改回 5 分钟：" + String((err as Error).message).slice(0, 200));
+        turn--;
+        continue;
+      }
       throw err;
     }
     used.input += final.usage.input_tokens;
