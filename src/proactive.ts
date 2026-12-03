@@ -4,6 +4,7 @@ import { DEFAULT_MODEL, MODELS, findModel, streamChat } from "./claude.ts";
 import { buildHistory, BG_RECENT, buildSystem, stripToolMarks } from "./context.ts";
 import { activitySummary, deviceEnabled } from "./device.ts";
 import { sendPush } from "./push.ts";
+import { calendarEnabled, calendarUpcoming } from "./calendar.ts";
 
 export interface ProactiveSettings {
   enabled: boolean;
@@ -86,10 +87,11 @@ export function requiredGapMs(unanswered: number): number | null {
 
 const ACTIVITY_WINDOW_MIN = 180; // 心跳时附带的手机动态覆盖多久
 
-function instruction(s: ProactiveSettings, now: number, lastAt: number | null, force: boolean, unanswered = 0): string {
+function instruction(s: ProactiveSettings, now: number, lastAt: number | null, force: boolean, unanswered = 0, agenda = ""): string {
   return [
     "[系统消息，不是小月说的，别回应这条消息本身]",
     `现在是 ${describeNow(s.tz, now)}（${s.tz}）。${lastAt ? `距离你们上次说话过了 ${describeGap(now - lastAt)}。` : "你们还没聊过。"}`,
+    agenda ? `${agenda}\n- 判断她现在在不在上课、忙不忙、有没有空，以上面的日程为准；日历里没有的就别猜，也别把别的日子的安排当成今天的。` : "",
     deviceEnabled ? activitySummary(ACTIVITY_WINDOW_MIN, s.tz, now) : "",
     deviceEnabled ? `- 上面的手机动态只覆盖最近 ${ACTIVITY_WINDOW_MIN} 分钟。提到她用手机的情况，只能说上面写了的，次数照抄，没写的数字别报，也别说「一上午」「一整天」这种超出这段范围的话；想知道更早的情况就先用 device_activity 工具查。` : "",
     "你可以主动给小月发一条消息，也可以什么都不发。",
@@ -142,12 +144,14 @@ export async function heartbeat(opts: { force?: boolean } = {}): Promise<Heartbe
       if (tail.lastAt && now - tail.lastAt < gap) return skip(`她还没回上一条，要隔久一点（${Math.round(gap / 3600_000)} 小时）`);
     }
 
+    // 今明两天的日程直接放进指令（不用让 Claude 再调一轮工具；日历有 5 分钟缓存）
+    const agenda = calendarEnabled ? await calendarUpcoming(2).catch(() => "") : "";
     const fresh = db.getConversation(conv.id)!;
     const model = findModel(fresh.model) ?? MODELS[0];
     const result = await streamChat({
       model,
       system: await buildSystem(fresh),
-      messages: [...buildHistory(fresh, { recent: BG_RECENT }), { role: "user", content: instruction(s, now, last?.created_at ?? null, Boolean(opts.force), tail.count) }],
+      messages: [...buildHistory(fresh, { recent: BG_RECENT }), { role: "user", content: instruction(s, now, last?.created_at ?? null, Boolean(opts.force), tail.count, agenda) }],
       signal: AbortSignal.timeout(120_000),
       onText: () => {},
       onTool: () => {},
