@@ -61,12 +61,13 @@ const memoryTools: Tool[] = [
         properties: {
           content: { type: "string", description: "要记住的内容" },
           category: { type: "string", enum: [...MEM_CATS, "其他"], description: "分类：日常、情感、饮食、学习、健康、计划，都不合适就选其他" },
+          pinned: { type: "boolean", description: "true=钉住，每次对话都会自动带上。只给长期不变的固定信息用：课表、作息、每周固定安排、稳定的偏好和约定。一次性的事和日记式的记录选 false" },
         },
-        required: ["content", "category"],
+        required: ["content", "category", "pinned"],
         additionalProperties: false,
       },
     },
-    run: (input) => saveMemo(String(input.content ?? ""), String(input.category ?? "")),
+    run: (input) => saveMemo(String(input.content ?? ""), String(input.category ?? ""), input.pinned === true),
     label: (input) => `记下了：${input.content}`,
   },
 ];

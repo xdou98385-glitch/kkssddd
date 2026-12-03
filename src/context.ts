@@ -134,7 +134,7 @@ export function buildHistory(conv: db.Conversation, opts: { recent?: number } = 
 }
 
 /** 后台自动调用带多少条原文：够接上刚才的话题，又不烧钱 */
-export const BG_RECENT = 12;
+export const BG_RECENT = 20;
 
 const running = new Set<string>();
 

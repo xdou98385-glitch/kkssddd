@@ -93,15 +93,15 @@ export async function searchMemos(query: string, limit = 8): Promise<string> {
   return scored.map((x) => fmt(x.m)).join("\n---\n");
 }
 
-export async function saveMemo(content: string, category = ""): Promise<string> {
+export async function saveMemo(content: string, category = "", pinned = false): Promise<string> {
   const text = content.trim();
   if (!text) throw new Error("内容是空的");
   await memosFetch("/api/v1/memos", {
     method: "POST",
-    body: JSON.stringify({ content: compose(text, (CATS as readonly string[]).includes(category) ? category : "", false), visibility: "PRIVATE" }),
+    body: JSON.stringify({ content: compose(text, (CATS as readonly string[]).includes(category) ? category : "", pinned), visibility: "PRIVATE" }),
   });
   cache = null;
-  return "已保存";
+  return pinned ? "已保存并钉住（以后每次对话都会带上）" : "已保存";
 }
 
 /** 带 #core 标签的笔记会在每次对话开头自动读进去，用来放最重要的长期信息 */
