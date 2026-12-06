@@ -120,6 +120,7 @@ export async function streamChat(opts: {
       }
       throw err;
     }
+    if (final.model && model.id && !String(final.model).startsWith(model.id)) console.log(`model: 请求 ${model.id}，实际回答的是 ${final.model}（${opts.tag ?? "chat"}）`);
     used.input += final.usage.input_tokens;
     used.output += final.usage.output_tokens;
     used.cacheRead += final.usage.cache_read_input_tokens ?? 0;
@@ -183,13 +184,12 @@ export async function summarize(previous: string, transcript: string): Promise<s
     model: SUMMARY_MODEL,
     max_tokens: 2000,
     system:
-      "你负责给一段长期对话维护「滚动摘要」。把旧摘要和新增对话合并成一份更新后的摘要，用中文，不超过 800 字。" +
+      "你负责给一段长期对话维护「滚动摘要」。把旧摘要和新增对话合并成一份更新后的摘要，用中文，不超过 1200 字。" +
       "这份摘要是之后唯一能看到旧对话的地方，要让接手的人不觉得断档。按重要程度保留：" +
       "1) 她的称呼偏好、两人之间的约定、承诺、昵称和梗；2) 她的近况、情绪、正在经历的事；" +
       "3) 还没聊完的话题、待办、她提过的计划；4) 重要的具体事实（人名、日期、数字、作品名）；" +
       "5) 聊天的语气和相处方式。已经过时或解决的小事可以删掉，旧摘要里仍然重要的内容不要丢。" +
-      "【时间一定要写死】新增对话里她的每条话前面有当时的日期时间。摘要里凡是涉及时间的，一律换成具体日期（比如她在 12月1日说「我今天要在私塾待一天」，要写成「12月1日她在私塾待了一天」，不要写成「她要在私塾待一天」；「明天考试」要换算成具体哪天）。绝不能让一件过去的事读起来像现在或将来的安排。" +
-      "【固定安排单独成段】她的课表、作息、每周固定的事（比如星期几下午上课、几点自习）放在摘要最前面一段「固定安排」里，每次更新都原样保留，除非她明确说变了。带日期的临时计划写成「M月D日：…」，过了日期且没有后续就删掉。" +
+      "新增对话里她的每条话前面带着当时的日期时间；摘要里提到时间的事，写成具体日期（比如「12月1日她在私塾待了一天」），不要只写「今天」「明天」。她的课表、作息这类固定安排要一直留着。" +
       "不要评论，不要写成对话，只输出摘要正文。",
     messages: [
       {

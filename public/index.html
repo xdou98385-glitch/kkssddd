@@ -223,6 +223,13 @@
             </div>
             <p id="backup-status" class="memory-status"></p>
           </fieldset>
+          <fieldset class="group">
+            <label class="field"><span>记忆摘要</span>
+              <small>聊天攒到一定条数，较早的内容会被压成一份摘要，细节容易丢。点这里，会拿聊天库里的原文（最近被压缩掉的 160 条左右）重新整理一遍摘要，把丢掉的补回来。只改摘要，不会动任何聊天记录；要花一次小额度（用的是便宜的模型）。</small>
+            </label>
+            <div class="push-actions"><button id="summary-rebuild" type="button">重新整理摘要</button></div>
+            <p id="summary-status" class="memory-status"></p>
+          </fieldset>
           <div class="danger-zone">
             <button id="reset" type="button">清空聊天重新开始</button>
             <button id="logout" type="button" hidden>退出登录</button>

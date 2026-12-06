@@ -7,7 +7,7 @@ import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
 import * as db from "./db.ts";
 import { authEnabled, login, logout, requireLogin } from "./auth.ts";
-import { buildHistory, buildSystem, DEFAULT_WINDOW, maybeSummarize, stripToolMarks, WINDOW_PRESETS } from "./context.ts";
+import { buildHistory, buildSystem, DEFAULT_WINDOW, maybeSummarize, rebuildSummary, stripToolMarks, WINDOW_PRESETS } from "./context.ts";
 import { isImageName, readImage, saveImage } from "./uploads.ts";
 import { DEFAULT_SYSTEM } from "./persona.ts";
 import { wereadStatus } from "./weread.ts";
@@ -132,6 +132,9 @@ app.post("/api/push/test", async (c) => c.json(await sendPush({ title: "Claude",
 app.get("/api/proactive", (c) => c.json({ ...getProactive(), subscriptions: db.listPushSubs().length }));
 
 // 备份：状态 / 立即备份 / 下载最新一份
+app.post("/api/summary/rebuild", async (c) => {
+  try { return c.json({ chars: await rebuildSummary(thread().id) }); } catch (err) { return c.json({ error: (err as Error).message }, 500); }
+});
 app.get("/api/backup", (c) => c.json({ backups: listBackups() }));
 app.post("/api/backup", (c) => {
   try { return c.json({ name: runBackup(true), backups: listBackups() }); } catch (err) { return c.json({ error: (err as Error).message }, 500); }

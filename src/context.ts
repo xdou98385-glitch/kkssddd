@@ -136,6 +136,24 @@ export function buildHistory(conv: db.Conversation, opts: { recent?: number } = 
 /** 后台自动调用带多少条原文：够接上刚才的话题，又不烧钱 */
 export const BG_RECENT = 20;
 
+/** 用原始聊天记录重新整理摘要：取已经被压缩掉的最近 limit 条消息，连同现有摘要交给 Haiku 重新合并（聊天库里的原文都还在，摘要丢了的细节可以补回来）。只改摘要，不动任何消息。 */
+export async function rebuildSummary(convId: string, limit = 160): Promise<number> {
+  const conv = db.getConversation(convId);
+  if (!conv) throw new Error("没有这条对话");
+  if (!conv.summarized_upto) throw new Error("还没有压缩过的内容，不用整理");
+  const old = db.messagesUpTo(conv.id, conv.summarized_upto, limit).filter((m) => m.kind !== "listen");
+  if (!old.length) throw new Error("没有可整理的消息");
+  const tz = userTz();
+  const transcript = old
+    .map((m) => `${m.role === "user" ? `${stamp(m.created_at, tz)} 她` : "你"}：${m.images.length ? "[图片] " : ""}${m.content}`)
+    .join("\n")
+    .slice(-60000);
+  const summary = await summarize(conv.summary, transcript);
+  if (!summary) throw new Error("模型没有返回摘要");
+  db.setSummary(conv.id, summary, conv.summarized_upto);
+  return summary.length;
+}
+
 const running = new Set<string>();
 
 /** 回复完成后在后台检查要不要压缩旧消息；失败不影响聊天，下次再试 */

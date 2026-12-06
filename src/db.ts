@@ -263,6 +263,17 @@ export function messagePage(
   return { messages: rows.slice(0, limit).reverse().map(toMessage), hasMore };
 }
 
+/** 已经被压进摘要的那些消息里，最近的 limit 条（id <= upToId），按时间正序；用来重新整理摘要 */
+export function messagesUpTo(conversationId: string, upToId: number, limit: number): Message[] {
+  const rows = db
+    .prepare(
+      `SELECT id, role, content, images, tools, kind, created_at FROM messages
+       WHERE conversation_id = ? AND id <= ? ORDER BY id DESC LIMIT ?`,
+    )
+    .all(conversationId, upToId, limit) as unknown as MessageRow[];
+  return rows.reverse().map(toMessage);
+}
+
 /** 发给模型用：摘要之后的所有消息 */
 export function windowMessages(conversationId: string, afterId: number): Message[] {
   return (

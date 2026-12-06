@@ -637,6 +637,13 @@ $("backup-run").onclick = async () => {
   $("backup-run").disabled = false;
 };
 
+$("summary-rebuild").onclick = async () => {
+  $("summary-rebuild").disabled = true;
+  setStatus("summary-status", "整理中，大概要十几秒…");
+  try { const r = await api("/summary/rebuild", { method: "POST" }); setStatus("summary-status", `整理好了，新摘要 ${r.chars} 字。`); } catch (err) { setStatus("summary-status", "没整理成：" + err.message, true); }
+  $("summary-rebuild").disabled = false;
+};
+
 // ---- 陪听 ----
 let listenOn = false;
 async function loadListenUI() {
