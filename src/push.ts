@@ -49,7 +49,8 @@ export async function sendPush(payload: PushPayload): Promise<PushResult> {
     } catch (err) {
       const e = err as { statusCode?: number; body?: string; message?: string };
       const detail = `${e.statusCode ?? "?"} ${String(e.body || e.message || "").slice(0, 120)}`.trim();
-      if (e.statusCode === 404 || e.statusCode === 410) {
+      // 400 VapidPkHashMismatch：这个订阅是用以前的推送密钥建的，永远不会成功，清掉（要重新收推送就在那台设备上重新开启通知）
+      if (e.statusCode === 404 || e.statusCode === 410 || (e.statusCode === 400 && /VapidPkHashMismatch/.test(String(e.body || "")))) {
         db.removePushSub(sub.endpoint);
         out.removed++;
         out.errors.push(`订阅已失效，已清除（${detail}）`);
