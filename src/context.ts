@@ -4,7 +4,7 @@ import { summarize } from "./claude.ts";
 import { readImage } from "./uploads.ts";
 import { recentDreamBlock } from "./dream.ts";
 import { recentBrowseBlock } from "./browse.ts";
-import { PERSONA_REMINDER, BROWSE_GUIDE, DEFAULT_SYSTEM, DEVICE_GUIDE, DREAM_GUIDE, GAME_GUIDE, HONESTY_GUIDE, MEMORY_GUIDE, SHARE_GUIDE, WEREAD_GUIDE, XHS_GUIDE, DOUYIN_GUIDE, MUSIC_GUIDE, WEATHER_GUIDE, CALENDAR_GUIDE, MAIL_GUIDE, X_GUIDE, BILI_GUIDE, SCHEDULE_GUIDE, WEBSEARCH_GUIDE, SHOP_GUIDE, TAOBAO_GUIDE, LOCK_GUIDE, EXPENSE_GUIDE } from "./persona.ts";
+import { BROWSE_GUIDE, DEFAULT_SYSTEM, DEVICE_GUIDE, DREAM_GUIDE, GAME_GUIDE, HONESTY_GUIDE, MEMORY_GUIDE, SHARE_GUIDE, WEREAD_GUIDE, XHS_GUIDE, DOUYIN_GUIDE, MUSIC_GUIDE, WEATHER_GUIDE, CALENDAR_GUIDE, MAIL_GUIDE, X_GUIDE, BILI_GUIDE, SCHEDULE_GUIDE, WEBSEARCH_GUIDE, SHOP_GUIDE, TAOBAO_GUIDE, LOCK_GUIDE, EXPENSE_GUIDE } from "./persona.ts";
 import { coreMemoryBlock } from "./tools.ts";
 import { memosEnabled } from "./memos.ts";
 import { wereadEnabled } from "./weread.ts";
@@ -58,7 +58,6 @@ export async function buildSystem(conv: db.Conversation): Promise<string> {
     recentBrowseBlock(),
     deviceEnabled ? recentSharesBlock() : "",
     conv.summary ? `此前对话的摘要（更早的内容已不在上下文里）：\n${conv.summary}` : "",
-    PERSONA_REMINDER,
   ]
     .filter(Boolean)
     .join("\n\n");
